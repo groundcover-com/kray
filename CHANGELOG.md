@@ -15,6 +15,12 @@ only the latest release gets security fixes (see
   or of a healthy pod, or the owner chain. That is up to 3 requests for each
   block. The output does not change.
 
+### Project
+
+- The release notes are the CHANGELOG section of the version, with a short
+  footer. The release workflow stops before the build when the section is
+  missing.
+
 ## [0.1.0] - 2026-12-07
 
 ### Diagnosis
