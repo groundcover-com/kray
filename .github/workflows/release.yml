@@ -17,7 +17,8 @@ name: Release
 #   gate     resolve the version, require green ci on the commit  (read only)
 #   build    binaries, SBOMs, SHA256SUMS, cosign signature of SHA256SUMS,
 #            build provenance attestation                         (OIDC, attestations)
-#   publish  verify the signature, create the tag and the release (contents: write)
+#   publish  verify the signature, create the tag and the release with the
+#            notes from scripts/release-notes.sh                  (contents: write)
 #
 # Release assets: one binary per platform, one SPDX SBOM per binary,
 # SHA256SUMS (covers binaries and SBOMs), SHA256SUMS.sigstore.json (cosign
@@ -99,6 +100,13 @@ jobs:
             echo "version=${VERSION}"
           } >> "$GITHUB_OUTPUT"
           echo "Releasing ${tag} at ${sha} (previous: ${last:-none})"
+
+      # The release notes are the CHANGELOG.md section of the version. Fail
+      # here, before anything is built, when the section is missing.
+      - name: Require release notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: scripts/release-notes.sh "${VERSION}"
 
       # ci runs on push only for main; gh run watch waits for a run in progress.
       - name: Require green ci
@@ -235,8 +243,9 @@ jobs:
           TAG: ${{ needs.gate.outputs.tag }}
         run: |
           set -euo pipefail
+          scripts/release-notes.sh "${TAG}" > "${RUNNER_TEMP}/notes.md"
           gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${SHA}"
-          gh release create "${TAG}" dist/* --title "${TAG}" --generate-notes --verify-tag
+          gh release create "${TAG}" dist/* --title "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --verify-tag
           {
             echo "### Released ${TAG}"
             echo

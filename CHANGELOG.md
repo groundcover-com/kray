@@ -8,6 +8,12 @@ only the latest release gets security fixes (see
 
 ## [Unreleased]
 
+### Project
+
+- The release notes are the CHANGELOG section of the version, with a short
+  footer. The release workflow stops before the build when the section is
+  missing.
+
 ## [0.1.0] - 2026-12-07
 
 ### Diagnosis

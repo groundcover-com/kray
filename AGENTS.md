@@ -130,7 +130,9 @@ Cut releases with the **Release** workflow, not a hand-pushed tag:
 `gh workflow run release.yml` (next patch after the latest `v*` tag) or
 `gh workflow run release.yml -f version=X.Y.Z`. It tags main's HEAD only
 after `ci` passed on that commit, then builds the binaries and checksums and
-publishes a GitHub release.
+publishes a GitHub release. The release notes are the version's section of
+`CHANGELOG.md` (`scripts/release-notes.sh`), so add that section first: the
+workflow fails without it.
 
 ## Cursor Cloud specific instructions
 
