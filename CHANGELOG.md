@@ -17,6 +17,12 @@ only the latest release gets security fixes (see
   loop, is now a warning in `describe` and `list`. `describe` gives the cause
   of the worst pod. One healthy pod keeps the workload healthy.
 
+### CLI
+
+- After `go install`, `kray version` prints the module version, for example
+  `v0.1.0`. It printed `dev` before. The User-Agent, the MCP server version
+  and the audit log use the same value.
+
 ### Install and docs
 
 - The install guide uses your own kubeconfig credentials and creates
