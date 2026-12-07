@@ -42,11 +42,11 @@ kray reads what the API server holds at the moment of the call. It has no metric
 
 ## Speed and calls
 
-**For one question, kray is about as fast as `kubectl`.** In the [agent benchmark](benchmarks.md), a single task took 11.0 seconds with `kubectl`, 10.6 seconds with the kray CLI, and 9.0 seconds with kray over MCP. A strong model needs about two calls with `kubectl`, and kray saves a fraction of one. The clear savings are tool tokens (62% fewer with the CLI) and calls in a long conversation.
+**For one question, kray is only a little faster than `kubectl`.** In the [agent benchmark](benchmarks.md), a single task took 9.2 seconds with `kubectl`, 7.8 seconds with the kray CLI, and 7.0 seconds with kray over MCP. A strong model needs about two calls with `kubectl`, and kray saves a fraction of one. The clear savings are tool tokens (60% fewer with the CLI) and calls in a long conversation.
 
 **The MCP tools need more calls than the CLI.** In a conversation of ten questions, the MCP agent made 28.3 calls, the CLI agent 19.0, and the `kubectl` agent 26.0. An MCP agent can't chain commands, and it often starts with `list` instead of `describe`.
 
-**A smaller model gains less.** With the smaller model in the benchmark, tool tokens fell by 43% and calls by 12%, and two answers of 54 were wrong (three with `kubectl`).
+**A smaller model gains less.** On the unseen faults, tool tokens fell by 52% with the smaller model and by 60% with the larger one. With the smaller model, two answers of 54 were wrong with the kray CLI, and three with `kubectl`.
 
 **A real cluster is different from the benchmark.** On a cluster with 1,000 pods, kray halved the calls of a long conversation but read more tool tokens than `kubectl` with filters. Those runs used private clusters and aren't in the repository. See [bench/agents](../bench/agents/README.md) for the method and its limits.
 

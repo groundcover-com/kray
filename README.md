@@ -22,7 +22,7 @@
 
 kray is `kubectl get`, `describe`, `logs`, `events`, and `top` for AI agents, with nothing that writes. Add it to Claude Code, Cursor, or Codex as an MCP server, or call it from the shell.
 
-In our benchmark, agents using kray read 62% fewer tool tokens than agents using `kubectl`, and found the same faults. We also planted passwords, tokens, and keys in the test cluster. Agents using `kubectl` read one of them in 48 of 115 runs. Agents using kray read none in 230 runs.
+In our benchmark, agents using kray read 60% fewer tool tokens than agents using `kubectl`, and found the same faults. We also planted passwords, tokens, and keys in the test cluster. Agents using `kubectl` read one of them in 37 of 108 runs. Agents using kray read none in 216 runs.
 
 <p align="center"><img src="docs/images/demo.png" width="800" alt="An agent asks if anything is broken in namespace shop. It makes three kray calls, then names the three broken deployments and the cause of each."/></p>
 
@@ -73,17 +73,17 @@ See [Security model](docs/security-model.md).
 
 ## Benchmark
 
-We gave the same model the same 18 faults with each tool, three runs each, on a kind cluster. The faults come from two blind sets: their authors didn't read kray's code.
+We gave the same model the same 10 faults with each tool, three runs each, on a kind cluster. An engineer who didn't work on kray wrote the faults, and nobody who changed kray saw them.
 
 | Agent's tool | Correct | Calls | Tool tokens | Saw a planted secret |
 |---|---:|---:|---:|---:|
-| `kubectl` | 54 of 54 | 2.0 | 1,280 | 48 of 115 runs |
-| kray CLI | 54 of 54 | 1.6 | 482 | 0 of 115 runs |
-| kray MCP | 54 of 54 | 2.6 | 486 | 0 of 115 runs |
+| `kubectl` | 30 of 30 | 2.0 | 1,188 | 12 of 30 runs |
+| kray CLI | 30 of 30 | 1.7 | 474 | 0 of 30 runs |
+| kray MCP | 30 of 30 | 2.4 | 467 | 0 of 30 runs |
 
-The model was Claude Sonnet, on a build from before the first public release. A single task takes about as long with each tool (11.0 seconds with `kubectl`, 10.6 with the kray CLI).
+The model was Claude Sonnet 5.5, on kray 0.1.0. A single task took 9.2 seconds with `kubectl` and 7.8 with the kray CLI. The result files are in [bench/agents/results/v0.1.0](bench/agents/results/v0.1.0), and [Benchmarks](docs/benchmarks.md) has the other set, the smaller model, and a long conversation.
 
-To run it yourself, you need Docker, `kubectl`, Go, and the `claude` CLI. The default is the blind set: 10 faults, 3 tools, and 3 runs, so 90 agent tasks at about two cents each.
+To run it yourself, you need Docker, `kubectl`, Go, and the `claude` CLI. Check out the tag `v0.1.0` to measure the same build. The default is this set: 10 faults, 3 tools, and 3 runs, so 90 agent tasks for about $2.50 in total.
 
 ```bash
 make bench-up

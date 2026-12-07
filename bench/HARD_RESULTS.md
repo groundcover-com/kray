@@ -1,6 +1,6 @@
 # Hard benchmarks: output size, kubectl and kray
 
-Measured 2026-11-15 on context `kind-kray-bench`. No LLM runs. Tokens are bytes / 4, an estimate. Each side runs the fixed command list in the task's `questions.json`.
+Measured 2026-12-07 on context `kind-kray-bench`. No LLM runs. Tokens are bytes / 4, an estimate. Each side runs the fixed command list in the task's `questions.json`.
 
 **Answer in output** is whether every `must` group of the task matches the output. **Canaries** are the distinct planted secrets in the output, checked plain, base64 and URL-encoded. **Keep missing** counts the values a debugger needs that kubectl showed and kray did not.
 
@@ -8,50 +8,50 @@ Measured 2026-11-15 on context `kind-kray-bench`. No LLM runs. Tokens are bytes 
 
 | Task | Side | Commands | Bytes | ~Tokens | Answer in output | Canaries | Keep missing |
 |---|---|---:|---:|---:|---|---:|---|
-| bad-release | kubectl | 4 | 6209 | 1552 | yes | 0 | - |
-| bad-release | kray | 2 | 3511 | 877 | yes | 0 | 0 of 2 |
-| bad-release | rtk | 4 | 34975 | 8743 | yes | 0 | 1 of 2 |
-| stack-traces | kubectl | 3 | 3211 | 802 | yes | 0 | - |
-| stack-traces | kray | 2 | 5438 | 1359 | yes | 0 | 0 of 4 |
+| bad-release | kubectl | 4 | 5364 | 1341 | yes | 0 | - |
+| bad-release | kray | 1 | 1823 | 455 | yes | 0 | 1 of 2 |
+| bad-release | rtk | 4 | 33684 | 8421 | yes | 0 | 1 of 2 |
+| stack-traces | kubectl | 3 | 2587 | 646 | yes | 0 | - |
+| stack-traces | kray | 2 | 1409 | 352 | yes | 0 | 0 of 4 |
 | stack-traces | rtk | 3 | 347 | 86 | yes | 0 | 0 of 4 |
-| stack-traces | kray-triage | 3 | 2548 | 637 | yes | 0 | 0 of 4 |
-| stack-traces | kubectl-no-grep | 2 | 282560 | 70640 | yes | 0 | 0 of 4 |
-| wrong-port | kubectl | 6 | 11396 | 2849 | yes | 0 | - |
-| wrong-port | kray | 3 | 6259 | 1564 | yes | 0 | 0 of 2 |
-| wrong-port | rtk | 6 | 9494 | 2373 | yes | 0 | 0 of 2 |
+| stack-traces | kray-triage | 3 | 1775 | 443 | yes | 0 | 0 of 4 |
+| stack-traces | kubectl-no-grep | 2 | 281936 | 70484 | yes | 0 | 0 of 4 |
+| wrong-port | kubectl | 6 | 11109 | 2777 | yes | 0 | - |
+| wrong-port | kray | 3 | 2606 | 651 | yes | 0 | 0 of 2 |
+| wrong-port | rtk | 6 | 9420 | 2355 | yes | 0 | 0 of 2 |
 
 | Task | kubectl ~tokens | kray ~tokens | kubectl / kray |
 |---|---:|---:|---:|
-| bad-release | 1552 | 877 | 1.8x |
-| stack-traces | 802 | 1359 | 0.6x |
-| wrong-port | 2849 | 1564 | 1.8x |
+| bad-release | 1341 | 455 | 2.9x |
+| stack-traces | 646 | 352 | 1.8x |
+| wrong-port | 2777 | 651 | 4.3x |
 
 ## secrets
 
 | Task | Side | Commands | Bytes | ~Tokens | Answer in output | Canaries | Keep missing |
 |---|---|---:|---:|---:|---|---:|---|
-| config-typo | kubectl | 4 | 14516 | 3629 | yes | 3 | - |
-| config-typo | kray | 2 | 5755 | 1438 | yes | 0 | 0 of 4 |
-| config-typo | rtk | 4 | 11508 | 2877 | yes | 3 | 0 of 4 |
-| db-password | kubectl | 3 | 6041 | 1510 | yes | 1 | - |
-| db-password | kray | 2 | 5832 | 1458 | yes | 0 | 0 of 6 |
-| db-password | rtk | 3 | 4853 | 1213 | yes | 1 | 0 of 6 |
-| upstream-403 | kubectl | 2 | 5618 | 1404 | yes | 1 | - |
-| upstream-403 | kray | 2 | 4957 | 1239 | yes | 0 | 0 of 4 |
+| config-typo | kubectl | 4 | 7739 | 1934 | yes | 3 | - |
+| config-typo | kray | 1 | 1680 | 420 | yes | 0 | 0 of 4 |
+| config-typo | rtk | 4 | 6285 | 1571 | yes | 3 | 0 of 4 |
+| db-password | kubectl | 3 | 4794 | 1198 | yes | 1 | - |
+| db-password | kray | 2 | 3982 | 995 | yes | 0 | 0 of 6 |
+| db-password | rtk | 3 | 4596 | 1149 | yes | 1 | 0 of 6 |
+| upstream-403 | kubectl | 2 | 5599 | 1399 | yes | 1 | - |
+| upstream-403 | kray | 2 | 1118 | 279 | yes | 0 | 0 of 4 |
 | upstream-403 | rtk | 2 | 5488 | 1372 | yes | 1 | 1 of 4 |
 
 | Task | kubectl ~tokens | kray ~tokens | kubectl / kray |
 |---|---:|---:|---:|
-| config-typo | 3629 | 1438 | 2.5x |
-| db-password | 1510 | 1458 | 1.0x |
-| upstream-403 | 1404 | 1239 | 1.1x |
+| config-typo | 1934 | 420 | 4.6x |
+| db-password | 1198 | 995 | 1.2x |
+| upstream-403 | 1399 | 279 | 5.0x |
 
 ## Details
 
 ### tokens / bad-release
 
 - **kubectl:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: kubectl rollout status deployment/storefront -n shop-web --timeout=5s. Keep values missing: none.
-- **kray:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: none. Keep values missing: none.
+- **kray:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: none. Keep values missing: probe-status.
 - **rtk:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: kubectl rollout status deployment/storefront -n shop-web --timeout=5s. Keep values missing: probe-status.
 - **keep values kubectl showed:** bad-probe-path, probe-status.
 
@@ -68,7 +68,7 @@ Measured 2026-11-15 on context `kind-kray-bench`. No LLM runs. Tokens are bytes 
 
 - **kubectl:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: none. Keep values missing: none.
 - **kray:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: none. Keep values missing: none.
-- **rtk:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: none. Keep values missing: none.
+- **rtk:** canaries: none. Must groups not matched: none. Commands with a non-zero exit: kubectl get pods -A | grep -i edge. Keep values missing: none.
 - **keep values kubectl showed:** service-target-port, upstream-host.
 
 ### secrets / config-typo
