@@ -119,7 +119,7 @@ These are load-bearing. Each one has a test named in §11.
 
 ```
 main.go                    calls cli.Main(); at the module root so go install names the binary
-internal/brand/            const Name = "kray"; Version (ldflags). The rename point.
+internal/brand/            const Name = "kray"; Version (ldflags, else the module version from the build info). The rename point.
 internal/cli/              subcommand dispatch (stdlib flag, no cobra)
 internal/mcpserver/        MCP server: registers six tools, instructions, framing, audit hook
 internal/tools/            list, get, describe, logs, events, top; input validation
