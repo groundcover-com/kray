@@ -17,8 +17,8 @@ Include:
 
 - The kray version (`kray version`) and the Kubernetes version.
 - The exact tool call or command, and the output that shows the problem.
-- Whether the cluster identity was the one that `kray init` creates, or a
-  broader kubeconfig identity.
+- What the cluster identity can do: only read, or more (for example
+  cluster admin).
 - For a redaction miss: the rule name you expected (for example `jwt` or
   `url-password`, as in `[REDACTED:<rule>]`), or "none" if no rule fits, and
   the shape of the value: where it was (a log line, an environment value, an
@@ -51,7 +51,8 @@ advisory, and we credit the reporter unless they ask us not to.
   unusual format can appear in output. Report it the same way (above, with
   the shape, never the value), so that a rule can cover it.
 - kray does not limit an agent that has its own shell and its own credentials.
-  The real boundary is the read-only cluster identity that `kray init` creates.
+  The real boundary is the cluster identity, so give such an agent
+  credentials that can only read.
 
 ## Verify a release
 

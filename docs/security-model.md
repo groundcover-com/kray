@@ -10,18 +10,14 @@
 6. **Never uses `nodes/proxy`.** A GET on `nodes/proxy` can run commands in pods.
 7. **No telemetry, no LLM calls, and no network calls except to the cluster.**
 
-## Read-only identity
+## Cluster identity
 
-**`kray init` creates an identity that can only get and list the allowed kinds.** It creates a Namespace, a ServiceAccount, a ClusterRole, and a binding. Then it gets a token with the TokenRequest API and writes `~/.config/kray/kubeconfig` (mode 0600). The token expires in 8 hours by default; `--duration` accepts 10m to 24h. `kray serve` uses that kubeconfig when it exists.
+**kray uses the identity of your kubeconfig context.** Whatever that identity can do, kray sends only GET requests and never reads Secret objects. `kray serve` prints `not a read-only identity` when it starts, and a CLI command prints it when the output goes to a terminal.
 
-- **If your security team applies the manifests itself,** run `kray init --dry-run`. It prints the manifests without cluster access. After they're applied, run `kubectl create token kray-reader -n kray --duration 8h | kray init --token-stdin`.
-- **If the token expires,** run `kray init --refresh`. Your agent can't do this.
-- **To check the identity,** run `kray doctor`. It shows who kray runs as, when the token expires, and whether the metrics API is available. It exits with 1 if the identity can do more than read.
-
-Without `init`, kray uses your kubeconfig identity. `kray serve` prints a warning, and a CLI command prints it when the output goes to a terminal. The tools stay read only either way.
+To make the API server enforce read access as well, run kray with a kubeconfig whose identity can only get and list. Pick it with `--kubeconfig` and `--context`. This ClusterRole covers the default kinds:
 
 <details>
-<summary>The ClusterRole (<code>kray init --dry-run</code>)</summary>
+<summary>The ClusterRole</summary>
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -62,7 +58,7 @@ rules:
   verbs: [get, list]
 ```
 
-`init` also creates the Namespace `kray`, the ServiceAccount `kray-reader` (with `automountServiceAccountToken: false`), and a ClusterRoleBinding. There are no Secrets, no watch, and no wildcards.
+Bind it to a ServiceAccount or a user. It grants no Secrets, no watch, and no wildcards. If you add custom resources in the config file, add them to the role with the same verbs.
 
 </details>
 

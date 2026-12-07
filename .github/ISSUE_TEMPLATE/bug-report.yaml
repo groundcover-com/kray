@@ -1,0 +1,70 @@
+name: Bug report
+description: kray fails, crashes, or prints something wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If kray showed a secret value, or you found a way around its read only rules, don't open an issue. Follow [SECURITY.md](https://github.com/groundcover-com/kray/blob/main/SECURITY.md).
+
+        Replace any secret, token, or private name in what you paste with a fake value of the same shape.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: How can we reproduce it?
+      description: The exact command or tool call, and the output.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: kray version
+      description: The output of `kray version`.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: How did you run kray?
+      options:
+        - CLI
+        - MCP in Claude Code
+        - MCP in Cursor
+        - MCP in Codex
+        - MCP in another client
+    validations:
+      required: true
+
+  - type: input
+    id: cluster
+    attributes:
+      label: Kubernetes version and provider
+      placeholder: 1.36 on EKS
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 26 on arm64
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Anything else we need to know?

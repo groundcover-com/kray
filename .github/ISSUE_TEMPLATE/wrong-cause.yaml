@@ -1,0 +1,48 @@
+name: Wrong or missing cause
+description: kray named the wrong cause, or no cause, for a problem in your cluster
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A rule that states a wrong cause is a bug we want to fix. The rules are in [docs/rules.md](https://github.com/groundcover-com/kray/blob/main/docs/rules.md).
+
+        Replace any secret, token, or private name in what you paste with a fake value of the same shape. If kray showed a secret value, follow [SECURITY.md](https://github.com/groundcover-com/kray/blob/main/SECURITY.md) instead.
+
+  - type: textarea
+    id: call
+    attributes:
+      label: The tool call or command
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: The output
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: cause
+    attributes:
+      label: What was the real cause?
+      description: And how you found it, for example a log line, an event, or a field in the spec.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: kray version
+      description: The output of `kray version`.
+    validations:
+      required: true
+
+  - type: input
+    id: cluster
+    attributes:
+      label: Kubernetes version and provider
+      placeholder: 1.36 on EKS

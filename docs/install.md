@@ -59,7 +59,7 @@ args = ["serve"]
 
 Restart the agent so it loads the server. `kray serve` uses your current kubeconfig context and its credentials. To fix one cluster, add `--context NAME` after `serve`.
 
-Whatever your credentials allow, kray sends only GET requests and never asks for Secret objects. It prints `not a read-only identity` when it starts. That's expected with your own credentials. The [read identity](#optional-create-a-read-identity) below removes the line.
+Whatever your credentials allow, kray sends only GET requests and never asks for Secret objects. It prints `not a read-only identity` when it starts. That's expected with your own credentials.
 
 ### Approve the tools once
 
@@ -98,39 +98,3 @@ Don't do the same for `kubectl get`. `kubectl get secret -o yaml` is also a get,
 4. Don't fix anything. Tell the person to restart the agent so that it loads the kray tools, and suggest one question about a problem you found, for example "Why is checkout failing?".
 
 After the restart, your agent calls the kray tools by itself when you ask about the cluster. On the command line, write `kray` where you'd write `kubectl`, for example `kray get pods -A`. See [Use kray](usage.md).
-
-## Optional: create a read identity
-
-Skip this step unless you want the cluster to enforce read access too. kray already reads only, in its own code. A read identity adds a second check in the API server: any process with its kubeconfig can only get and list the kinds kray reads, and it can't read Secret objects. The cluster audit log then shows kray's reads under their own name, apart from yours.
-
-It costs four objects in the cluster: a Namespace, a ServiceAccount, a ClusterRole and a binding. You need the rights to create them, and the token expires after 8 hours.
-
-First print the manifests. This applies nothing and needs no cluster access:
-
-```bash
-kray init --context my-cluster --dry-run
-```
-
-**Agents: show these manifests to the person and ask before the next command.** It creates objects in the cluster.
-
-```bash
-kray init --context my-cluster --yes
-```
-
-Then check the result:
-
-```bash
-kray doctor
-```
-
-After `init`, `kray serve` uses the read identity. Its context is `kray@my-cluster`, so if your agent config has `--context my-cluster`, change it to `--context kray@my-cluster` or remove it. Run `kray init --refresh` when the token expires. See [Security model](security-model.md) for what the identity can read.
-
-To remove the identity:
-
-```bash
-kubectl delete clusterrolebinding,clusterrole kray-reader
-kubectl delete namespace kray
-rm ~/.config/kray/kubeconfig
-```
-
-Without that file, kray goes back to your own credentials.

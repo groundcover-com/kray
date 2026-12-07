@@ -4,10 +4,9 @@
 
 ## The cluster identity is the real boundary
 
-kray limits what your agent does through kray. It doesn't limit an agent that can run `kubectl` with your kubeconfig, or read your files.
+kray limits what your agent does through kray. It doesn't limit an agent that can run `kubectl` with your kubeconfig, or read your files. If your agent has a shell, give it credentials that can only read. [Security model](security-model.md#cluster-identity) has a ClusterRole for that.
 
-- Create a read identity with `kray init`, and check it with `kray doctor`. Its token expires after 8 hours by default.
-- Without `init`, kray uses your current kubeconfig context. On EKS, GKE, or AKS, client-go then runs the credential plugin of that context.
+kray uses your current kubeconfig context. On EKS, GKE, or AKS, client-go then runs the credential plugin of that context.
 
 ## Redaction can miss a secret
 

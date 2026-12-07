@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem or a secret that kray showed
+    url: https://github.com/groundcover-com/kray/security/policy
+    about: Don't open a public issue. Follow the security policy.
