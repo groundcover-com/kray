@@ -44,7 +44,7 @@ kray reads what the API server holds at the moment of the call. It has no metric
 
 **For one question, kray is only a little faster than `kubectl`.** In the [agent benchmark](benchmarks.md), a single task took 9.2 seconds with `kubectl`, 7.8 seconds with the kray CLI, and 7.0 seconds with kray over MCP. A strong model needs about two calls with `kubectl`, and kray saves a fraction of one. The clear savings are tool tokens (60% fewer with the CLI) and calls in a long conversation.
 
-**The MCP tools need more calls than the CLI.** In a conversation of ten questions, the MCP agent made 28.3 calls, the CLI agent 19.0, and the `kubectl` agent 26.0. An MCP agent can't chain commands, and it often starts with `list` instead of `describe`.
+**The MCP tools need more calls than the CLI.** In a conversation of ten questions, the MCP agent made 27.7 calls, the CLI agent 19.7, and the `kubectl` agent 32.7. An MCP agent can't chain commands. In the three CLI conversations, 59 shell calls ran 90 kray commands.
 
 **A smaller model gains less.** On the unseen faults, tool tokens fell by 52% with the smaller model and by 60% with the larger one. With the smaller model, two answers of 54 were wrong with the kray CLI, and three with `kubectl`.
 
