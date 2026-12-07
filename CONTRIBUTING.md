@@ -4,6 +4,8 @@ Thanks for your interest in kray. Bug reports, wrong causes, and pull requests a
 
 For a security problem, or a secret value that kray showed, follow [SECURITY.md](SECURITY.md). Don't open a public issue.
 
+Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Please do
 
 - Search the [issues](https://github.com/groundcover-com/kray/issues) before you open a new one.
