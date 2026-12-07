@@ -155,7 +155,7 @@ jobs:
       # It is a separate tool: no new dependency in go.mod.
       - name: Install syft
         id: syft
-        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3 (syft v1.54.0)
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.3 (syft v1.54.0)
 
       - name: SBOMs and checksums
         env:
@@ -173,7 +173,7 @@ jobs:
           mv ../SHA256SUMS SHA256SUMS
           cat SHA256SUMS
 
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # Keyless: the certificate names this workflow file, the ref and the
       # commit. Sigstore's public Fulcio and Rekor record it (see SECURITY.md).
@@ -211,7 +211,7 @@ jobs:
           name: dist
           path: dist
 
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # The same checks a user runs (SECURITY.md), before anything is public.
       - name: Verify checksums and signature
