@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a change or a new capability
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        kray only reads. It never writes to the cluster, runs a command in a pod, port forwards, reads Secret objects, or opens a port, and it has six tools. A request that needs one of those won't be accepted. See [the rules](https://github.com/groundcover-com/kray/blob/main/AGENTS.md#the-rules-that-do-not-bend).
+
+  - type: textarea
+    id: feature
+    attributes:
+      label: What would you like to be added?
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why is this needed?
+      description: The problem you hit, and what you or your agent do today instead.
+    validations:
+      required: true

@@ -101,7 +101,7 @@ See [Benchmarks](docs/benchmarks.md) for the method, the other sets, and a size 
 
 ## Limits
 
-- kray limits what your agent does through kray. An agent with its own shell and admin credentials can go around it, so give the agent the identity from `kray init`.
+- kray limits what your agent does through kray. An agent with its own shell and admin credentials can go around it, so give that agent credentials that can only read.
 - Redaction works by pattern. It misses a secret with a neutral name and a predictable value, such as `PIN=4711`.
 - A cause is a likely cause from fixed rules over one snapshot. kray has no history, no traces, and no request data. If you need those, [groundcover](https://www.groundcover.com/?utm_source=github&utm_medium=readme&utm_campaign=kray&utm_content=limits) records them with an eBPF sensor in the cluster. The same team makes kray.
 
@@ -114,7 +114,7 @@ See [Known limits](docs/known-limits.md).
 | [Install kray](docs/install.md) | The install steps, for you or your agent. |
 | [Use kray](docs/usage.md) | The commands, the six tools, how to read a result, and the configuration. |
 | [How kray diagnoses](docs/diagnosis.md) | What kray joins for each symptom, and the resource verdicts. |
-| [Security model](docs/security-model.md) | The read transport, the read identity, redaction, and the audit log. |
+| [Security model](docs/security-model.md) | The read transport, the cluster identity, redaction, and the audit log. |
 | [Known limits](docs/known-limits.md) | What kray doesn't do, and where it can be wrong. |
 | [Benchmarks](docs/benchmarks.md) | The agent benchmark, the output size test, and how to run both. |
 | [Testing](docs/testing.md) | The tests that prove each safety rule. |
@@ -125,7 +125,7 @@ See [Known limits](docs/known-limits.md).
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) first. It has the rules that don't bend and the workflow. To build and test, you need Go 1.26 or newer:
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. [AGENTS.md](AGENTS.md) has the rules that don't bend and the workflow. To build and test, you need Go 1.26 or newer:
 
 ```bash
 make lint test build
