@@ -136,11 +136,28 @@ func TestAmbiguousNameReadsAreBounded(t *testing.T) {
 	if n := f.counts()["logs"]; n != 1 {
 		t.Errorf("%d log reads, want 1: %v", n, f.calls)
 	}
+	// The events of the failing pod are read once. Each block also starts the
+	// read of the events of its own object, and cancels it when the block is
+	// done, as a short block shows no events. That read is made at most once,
+	// and it is not made when the cancel comes before the read starts: its
+	// count depends on timing, the output does not.
+	if n := f.has("events b Pod/web-7f-abc"); n != 1 {
+		t.Errorf("%d reads of the events of the failing pod, want 1: %v", n, f.calls)
+	}
+	objectEvents := 0
+	for _, ns := range []string{"a", "b"} {
+		n := f.has("events " + ns + " Deployment/web")
+		if n > 1 {
+			t.Errorf("%d reads of the events of deployment/web in namespace %s, want at most 1: %v", n, ns, f.calls)
+		}
+		objectEvents += n
+	}
 	// The search reads the metadata of the six kinds (listmeta: 6) and the two
 	// matches with one get each (get: 2 + the 2 ConfigMaps of the blocks).
 	// The services of each namespace are one list each (list: 13 + 2): the
-	// metadata of all services cannot answer them, as the full list did.
-	want := map[string]int{"events": 3, "get": 4, "list": 15, "listmeta": 6, "logs": 1, "metrics": 1}
+	// metadata of all services cannot answer them, as the full list did. The
+	// events reads are the ones above and no others.
+	want := map[string]int{"events": 1 + objectEvents, "get": 4, "list": 15, "listmeta": 6, "logs": 1, "metrics": 1}
 	if got := f.counts(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("reads %v, want %v: %v", got, want, f.calls)
 	}

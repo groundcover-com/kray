@@ -39,7 +39,7 @@ type fakeReader struct {
 	eventsHook func(ctx context.Context) error // when set, every events read runs it first; an error fails the read
 
 	mu          sync.Mutex
-	calls       []string // one line for each read: "get ...", "list ...", "listmeta ...", "events ...", "logs ...", "metrics ..."
+	calls       []string // one line for each read: "get ...", "list ...", "listmeta ...", "events <ns> [<Kind>/<name>]", "logs ...", "metrics ..."
 	inflight    int
 	maxInflight int
 }
@@ -179,7 +179,11 @@ func (f *fakeReader) ListMeta(ctx context.Context, k kinds.Kind, ns string, max 
 }
 
 func (f *fakeReader) Events(ctx context.Context, ns string, about *kube.ObjectRef, max int) (kube.Page, error) {
-	end, err := f.begin(ctx, "events "+ns)
+	call := "events " + ns
+	if about != nil {
+		call += " " + about.Kind + "/" + about.Name
+	}
+	end, err := f.begin(ctx, call)
 	if err != nil {
 		return kube.Page{}, err
 	}
