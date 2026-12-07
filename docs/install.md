@@ -98,3 +98,5 @@ Don't do the same for `kubectl get`. `kubectl get secret -o yaml` is also a get,
 4. Don't fix anything. Tell the person to restart the agent so that it loads the kray tools, and suggest one question about a problem you found, for example "Why is checkout failing?".
 
 After the restart, your agent calls the kray tools by itself when you ask about the cluster. On the command line, write `kray` where you'd write `kubectl`, for example `kray get pods -A`. See [Use kray](usage.md).
+
+kray is an open source project by [groundcover](https://www.groundcover.com/?utm_source=github&utm_medium=docs&utm_campaign=kray&utm_content=install). For history, traces, and request data next to the cluster state, see [what kray doesn't see](known-limits.md#kray-sees-the-cluster-now-not-its-history).

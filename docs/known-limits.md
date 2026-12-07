@@ -32,6 +32,8 @@ kray reads what the API server holds at the moment of the call. It has no metric
 - Events expire after about one hour by default. Older events are gone.
 - Logs reach back to the previous container instance only (`previous=true`), up to 7 days with `since`, and up to 5,000 lines per pod with `tail`.
 
+If you need history, traces, or request data, [groundcover](https://www.groundcover.com/ebpf-sensor?utm_source=github&utm_medium=docs&utm_campaign=kray&utm_content=known-limits) records them with an eBPF sensor in the cluster. The same team makes kray.
+
 ## Some things kray never does
 
 - **No watch or follow.** There's no live tail. Your agent calls again with `since`.
