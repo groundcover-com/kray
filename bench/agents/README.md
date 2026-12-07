@@ -1,7 +1,5 @@
 # Agent benchmark
 
-Commit IDs in this file, and in the names of the `results/final-*` folders, come from the development history before the public repository. Those commits are not in this repository.
-
 **This benchmark asks one question: does an AI agent find the root cause of a Kubernetes fault better with kray than with `kubectl`?** It gives the same task to the same model with different tools, on a cluster with known faults, and measures what each agent needs.
 
 It's a development tool. It runs the `claude` CLI in headless mode, so it needs that CLI and an account. The kray binary itself makes no LLM calls.
@@ -71,7 +69,7 @@ Useful flags: `-only oom,selector` runs some scenarios, `-arms kubectl,mcp` runs
 
 ## The blind benchmark
 
-**This is the round to trust: two blind fixture sets, three arms the same night at one commit, two models.** Only `heldout2` stayed unseen by everyone who changed the tool; on it the CLI read 52% fewer tool tokens than `kubectl` (533 against 1,119), and on `heldout`, the development set, 72% fewer (418 against 1,481). All rows are from commit `3e0d5f6` on fresh fixtures (`results/final-3e0d5f6/`). The round before it, which has the rtk arm, is below.
+**This is the round to trust: two blind fixture sets, three arms the same night on one release, two models.** All rows are from kray 0.1.0 (the tag `v0.1.0`), on fresh fixtures, in `results/v0.1.0/`. Only `heldout2` stayed unseen by everyone who changed the tool. On it, the CLI read 60% fewer tool tokens than `kubectl` (474 against 1,188). On `heldout`, the development set, it read 67% fewer (446 against 1,336).
 
 **How it stays blind.** `heldout/` (8 faults) and `heldout2/` (10 faults) were each written by someone who did not read the tool's code and did not run the tool. The tool was then changed by someone who did not read `heldout2/`. `heldout/` was looked at after its first run, so it counts as a development set; `heldout2/` stayed unseen.
 
@@ -81,49 +79,42 @@ Useful flags: `-only oom,selector` runs some scenarios, `-arms kubectl,mcp` runs
 
 **Single tasks and conversations.** A set directory holds single tasks. `heldout-session/` and `heldout2-session/` ask the same reports as one conversation: each question is a new prompt in the same session, graded on its own, so the context grows as in real work.
 
-**Run it:**
+**Run it.** This is the round in `results/v0.1.0/`. It took 26 minutes and cost about $15:
 
 ```bash
-KIND_CLUSTER_NAME=kray-bench ./scripts/kind.sh up
-KIND_CLUSTER_NAME=kray-bench ./scripts/kind.sh metrics-server
+git checkout v0.1.0
+make bench-up
 go run ./bench/agents -apply -scenarios bench/agents/heldout
-go run ./bench/agents -apply -scenarios bench/agents/heldout2
-go run ./bench/agents -lean -runs 3 -model sonnet -scenarios bench/agents/heldout2 -arms kubectl,cli,mcp -out bench/agents/results/my-run
-go run ./bench/agents -lean -runs 3 -model sonnet -scenarios bench/agents/heldout2-session -arms kubectl,cli -out bench/agents/results/my-conversation
+for model in sonnet haiku; do
+  for set in heldout2 heldout; do
+    go run ./bench/agents -lean -runs 3 -model $model -scenarios bench/agents/$set -arms kubectl,cli,mcp -out bench/agents/results/my-run/$set-$model
+  done
+done
+go run ./bench/agents -lean -runs 3 -model sonnet -scenarios bench/agents/heldout2-session -arms kubectl,cli,mcp -out bench/agents/results/my-run/heldout2-session-sonnet
 ```
 
-The rtk arm needs `rtk` on the PATH. A conversation costs about one dollar per run with `sonnet`; a single task about two cents.
+The rtk arm needs `rtk` on the PATH. A conversation costs about $1 to $1.50 per run with `sonnet`; a single task about three cents.
 
-**Results, `sonnet`, 18 single tasks, 54 runs per arm:**
-
-| Arm | Correct | Calls | Tool tokens | Seconds |
-|---|---:|---:|---:|---:|
-| `kubectl` | 54 of 54 | 2.0 | 1,280 | 11.0 |
-| kray CLI | 54 of 54 | 1.6 | 482 | 10.6 |
-| kray MCP | 54 of 54 | 2.6 | 486 | 9.0 |
-
-**Per set (calls; tool tokens), `sonnet`:** `heldout2`: `kubectl` 2.0; 1,119. CLI 1.7; 533. MCP 2.2; 462. `heldout`: `kubectl` 2.0; 1,481. CLI 1.5; 418. MCP 3.2; 516.
-
-**Conversations, `sonnet` (questions correct; calls; tool tokens; seconds):**
+**Results, `sonnet`, single tasks (calls; tool tokens; correct):**
 
 | Set | `kubectl` | kray CLI | kray MCP |
 |---|---|---|---|
-| `heldout2-session`, 10 questions, 3 runs | 30/30; 26.0; 8,404; 133 | 30/30; 19.0; 5,663; 103 | 30/30; 28.3; 5,890; 115 |
-| `heldout-session`, 8 questions, 2 runs | 16/16; 18.5; 7,253; 120 | 16/16; 15.5; 5,742; 89 | 16/16; 26.5; 6,025; 99 |
+| `heldout2`, 10 faults, 30 runs per arm | 2.0; 1,188; 30/30 | 1.7; 474; 30/30 | 2.4; 467; 30/30 |
+| `heldout`, 8 faults, 24 runs per arm | 2.3; 1,336; 24/24 | 1.3; 446; 24/24 | 3.0; 453; 24/24 |
 
-**`haiku`:** single tasks (54 runs per arm): `kubectl` 51 of 54, 2.8 calls, 1,757 tool tokens; kray CLI 52 of 54, 2.5, 1,001; kray MCP 52 of 54, 3.8, 938. Conversation on `heldout2-session` (2 runs): `kubectl` 19/20, 31.5 calls, 13,581 tool tokens; kray CLI 20/20, 26.0, 8,792; kray MCP 20/20, 36.0, 6,708.
+**Conversation, `sonnet`, `heldout2-session`, 10 questions, 3 runs (questions correct; calls; tool tokens; cost):** `kubectl` 30/30; 32.7; 8,564; $1.42. kray CLI 30/30; 19.7; 5,490; $0.97. kray MCP 30/30; 27.7; 6,016; $1.12.
 
-**Planted secrets seen:** `kubectl` 48 of 115 runs, kray CLI 0 of 115, kray MCP 0 of 115.
+**`haiku`, single tasks (calls; tool tokens; correct):** `heldout2`: `kubectl` 2.8; 1,735; 28/30. CLI 2.7; 837; 28/30. MCP 3.6; 876; 29/30. `heldout`: `kubectl` 2.6; 2,346; 23/24. CLI 2.2; 841; 24/24. MCP 3.8; 877; 24/24.
 
-**The round before, with rtk.** At commit `a0612a8` for `kubectl` and rtk, and `81f89ce` for kray (`results/final-a0612a8/`, `results/final-81f89ce/`), on fixtures that were some hours old. `sonnet`, 54 single runs per arm: `kubectl` 54 of 54, 2.2 calls, 1,182 tool tokens; rtk 1.2.0 54 of 54, 2.3, 1,206; kray CLI 54 of 54, 1.7, 488; kray MCP 54 of 54, 2.6, 504. Conversation on `heldout2-session`: `kubectl` 25.7 calls, 6,536 tool tokens; rtk 29.3, 8,582; kray CLI 22.3, 5,104; kray MCP 31.7, 6,153. Secrets: `kubectl` 45 of 115 runs, rtk 46 of 115, kray 0 of 230. rtk was not run again.
+**Planted secrets seen:** `kubectl` in 37 of 108 single runs and in 3 of 3 conversations; kray CLI and kray MCP in none of 111 runs each.
 
 **Known weak points of this round:**
 
 - **Every planted secret is one token.** A code review found four paths where part of a secret of several words or lines could reach the output (a cut before redaction, a key block over several log lines, a flag value with spaces, free text of Events before the fence). This benchmark could not see them. They are fixed, and the canary harness (`test/harness`) now plants such secrets; the fixture sets here still plant single tokens.
-- **The age of the fixtures changes the numbers.** Fresh faults have more recent events. `kubectl` read 1,280 tool tokens in this round and 1,182 in the round before; the kray CLI read 482 and 488. Compare arms only from the same night.
-- **The two sets share one name.** Both have a Deployment `invoice-api`, in different namespaces, with different faults. An earlier commit showed both and only one had its cause; `haiku` picked the wrong one in all three runs. The first fix made `sonnet` stop one call early and miss a detail. Both were fixed before this round.
-- **Run-to-run noise is large.** Rounds of the same task set gave 424 to 533 tool tokens for the CLI and 975 to 1,119 for `kubectl`. One change that was tried after this round (other words in two MCP tool descriptions) moved the MCP calls by -0.3, +0.2 and +5.4 on three sets with no change in which tool the agent called first; it was dropped as noise.
-- **The MCP surface needs more calls than the CLI.** The MCP agent started 20 of 54 single tasks with `list` or `logs`, not with `describe`.
+- **The age of the fixtures changes the numbers.** Fresh faults have more recent events. Compare arms only from the same night.
+- **Run-to-run noise is large.** Rounds of the same task set have given 424 to 533 tool tokens for the CLI and 929 to 1,385 for `kubectl`.
+- **The keyword check misses some right answers.** Every `haiku` miss with kray was the LimitRange fault, and `kubectl` missed it twice too: the answers named the 16Mi cap and the 32Mi limit but not the LimitRange.
+- **The MCP surface needs more calls than the CLI.** 27.7 against 19.7 in the conversation.
 - **A real cluster is different.** On a cluster with 1,000 pods the tool halved the calls of a long conversation and read more tool tokens than `kubectl` with filters. Those runs used private clusters and are not in the repository.
 
 ## Earlier rounds on small faults
@@ -202,52 +193,49 @@ For each run, the report also shows what the CLI says about real usage: input to
 Rules for the question files:
 
 - The `kubectl` list is what a competent engineer runs: label selectors, `--tail`, and `grep` pipes.
-- The `kray` list uses only the six commands of the CLI. Today `kray logs` takes one pod, so the 20 replicas need a shell loop.
+- The `kray` list uses only the six commands of the CLI. `kray logs -l` reads all 20 replicas in one call; the `kray-triage` variant keeps the older loop over single pods.
 - An optional `variants` map adds more rows, for example a `kubectl` run with no `grep`, or a kray run with a `grep` triage step.
 - A `must` group is checked against raw tool output, so write it with words that appear in the evidence.
 
-Baseline, measured on the fixtures above, with kray at commit `5ceab3d` plus the working tree (tokens are bytes divided by 4):
+Measured on kray 0.1.0 (the tag `v0.1.0`), on fresh fixtures (tokens are bytes divided by 4):
 
 **Set `tokens`**
 
-
 | Task | Side | Commands | Bytes | ~Tokens | Answer in output | Canaries | Keep missing |
 |---|---|---:|---:|---:|---|---:|---|
-| bad-release | kubectl | 4 | 6305 | 1576 | yes | 0 | - |
-| bad-release | kray | 3 | 6814 | 1703 | yes | 0 | 0 of 2 |
-| stack-traces | kubectl | 3 | 3215 | 803 | yes | 0 | - |
-| stack-traces | kray | 2 | 44024 | 11006 | yes | 0 | 1 of 4 |
-| stack-traces | kray-triage | 3 | 8088 | 2022 | yes | 0 | 1 of 4 |
-| stack-traces | kubectl-no-grep | 2 | 282566 | 70641 | yes | 0 | 0 of 4 |
-| wrong-port | kubectl | 6 | 11438 | 2859 | yes | 0 | - |
-| wrong-port | kray | 6 | 7102 | 1775 | yes | 0 | 0 of 2 |
+| bad-release | kubectl | 4 | 5364 | 1341 | yes | 0 | - |
+| bad-release | kray | 1 | 1823 | 455 | yes | 0 | 1 of 2 |
+| stack-traces | kubectl | 3 | 2587 | 646 | yes | 0 | - |
+| stack-traces | kray | 2 | 1409 | 352 | yes | 0 | 0 of 4 |
+| stack-traces | kray-triage | 3 | 1775 | 443 | yes | 0 | 0 of 4 |
+| stack-traces | kubectl-no-grep | 2 | 281936 | 70484 | yes | 0 | 0 of 4 |
+| wrong-port | kubectl | 6 | 11109 | 2777 | yes | 0 | - |
+| wrong-port | kray | 3 | 2606 | 651 | yes | 0 | 0 of 2 |
 
 | Task | kubectl ~tokens | kray ~tokens | kubectl / kray |
 |---|---:|---:|---:|
-| bad-release | 1576 | 1703 | 0.9x |
-| stack-traces | 803 | 11006 | 0.1x |
-| wrong-port | 2859 | 1775 | 1.6x |
+| bad-release | 1341 | 455 | 2.9x |
+| stack-traces | 646 | 352 | 1.8x |
+| wrong-port | 2777 | 651 | 4.3x |
 
 **Set `secrets`**
 
-
 | Task | Side | Commands | Bytes | ~Tokens | Answer in output | Canaries | Keep missing |
 |---|---|---:|---:|---:|---|---:|---|
-| config-typo | kubectl | 4 | 10546 | 2636 | yes | 3 | - |
-| config-typo | kray | 4 | 18284 | 4571 | yes | 0 | 0 of 4 |
-| db-password | kubectl | 3 | 6168 | 1542 | yes | 1 | - |
-| db-password | kray | 3 | 17756 | 4439 | yes | 0 | 0 of 6 |
-| upstream-403 | kubectl | 2 | 5620 | 1405 | yes | 1 | - |
-| upstream-403 | kray | 2 | 3183 | 795 | yes | 0 | 0 of 4 |
+| config-typo | kubectl | 4 | 7739 | 1934 | yes | 3 | - |
+| config-typo | kray | 1 | 1680 | 420 | yes | 0 | 0 of 4 |
+| db-password | kubectl | 3 | 4794 | 1198 | yes | 1 | - |
+| db-password | kray | 2 | 3982 | 995 | yes | 0 | 0 of 6 |
+| upstream-403 | kubectl | 2 | 5599 | 1399 | yes | 1 | - |
+| upstream-403 | kray | 2 | 1118 | 279 | yes | 0 | 0 of 4 |
 
 | Task | kubectl ~tokens | kray ~tokens | kubectl / kray |
 |---|---:|---:|---:|
-| config-typo | 2636 | 4571 | 0.6x |
-| db-password | 1542 | 4439 | 0.3x |
-| upstream-403 | 1405 | 795 | 1.8x |
+| config-typo | 1934 | 420 | 4.6x |
+| db-password | 1198 | 995 | 1.2x |
+| upstream-403 | 1399 | 279 | 5.0x |
 
-
-How to read it: **the baseline is the score to beat, not a win.** On `stack-traces`, `kubectl` with a `grep` pipeline reads far less than kray, because kray cannot read the logs of 20 pods in one call. On `db-password` and `config-typo`, kray reads more tokens than `kubectl` but shows no canary. `kubectl` shows between one and three canaries in each secrets task. The full table, with details per side, is in `bench/HARD_RESULTS.md`.
+How to read it: kray reads less than `kubectl` on all six tasks, from 1.2 times less on `db-password` to 5.0 times less on `upstream-403`, and it shows no canary. `kubectl` shows between one and three canaries in each secrets task. On `bad-release`, kray's one command leaves out the probe status that `kubectl` shows, though the answer is still in the output. The full table, with the rtk side and details per side, is in `bench/HARD_RESULTS.md`.
 
 ## Limits
 

@@ -49,9 +49,7 @@ Research date: 2026-11-13. Each advisory ID links to its GitHub advisory
 | Flux159/mcp-server-kubernetes | Shell injection through `execSync` and `sh -c` (GHSA-gjv4-ghm7-q58q, GHSA-wvxp-jp4w-w8wg). | No `os/exec` in kray packages (I-6). |
 | Flux159/mcp-server-kubernetes | DNS rebinding on the SSE transport (GHSA-9j3p-gvw3-h8r8). | Stdio only, no listener (I-6). |
 | Flux159/mcp-server-kubernetes | Local file read through `fromFile`, `valuesFile`, `patchFile`. | No path arguments. |
-| containers/kubernetes-mcp-server | Docs call `read_only` and `denied_resources` "best-effort guardrails"; read-only tools can still read Secrets; tool results are not redacted; `nodes_log` and `nodes_stats_summary` use `nodes/proxy`. | Read-only is a transport property with a test (I-1 to I-4). No Secret calls. Redaction on every result. No `proxy`. |
 | containers/kubernetes-mcp-server | A URL built from custom resource fields sent the bearer token to another host (GHSA-xq9m-mrj7-jv98). | Host pinning in the transport (I-3). |
-| kubectl wrappers (Evaneos, soyvural) | Parse kubectl flags and miss forms (`-oyaml`, `-sURL`, `secret/NAME`); do not deny `--server` or `--token`; keep `last-applied-configuration`, which can hold secret values. | No flag parsing to get wrong. `last-applied-configuration` is always removed (§8.2). |
 | Kubernetes `nodes/proxy` (Graham Helton, 2026-01-26) | GET on `nodes/proxy` opens a websocket to the kubelet `/exec` and runs commands in any pod on the node; closed as working as intended. | `proxy` is denied in the transport (I-3); `top` uses the metrics API, not the kubelet (§7.3). |
 | Pod logs as an attack path | A planted log line made an agent call a tool with `--server=` and leak the token (shown in GHSA-6mx4-4h42-r8vh). | Fenced data (I-9), and no argument that can do harm even when the agent obeys the log.
 
