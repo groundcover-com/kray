@@ -78,8 +78,9 @@ cosign verify-blob \
 echo "2. Each file matches SHA256SUMS"
 for f in "${files[@]}"; do
   want=$(awk -v f="$f" '$2 == f || $2 == "*" f {print $1}' SHA256SUMS)
-  [ "$(printf '%s\n' "$want" | wc -l)" -eq 1 ] && [ ${#want} -eq 64 ] ||
+  if [ "$(printf '%s\n' "$want" | wc -l)" -ne 1 ] || [ ${#want} -ne 64 ]; then
     die "$f must have exactly one line in SHA256SUMS"
+  fi
   [ "$(sha256 "$f")" = "$want" ] || die "$f does not match SHA256SUMS"
   echo "   $f: OK"
 done
