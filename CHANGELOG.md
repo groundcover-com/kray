@@ -32,6 +32,10 @@ only the latest release gets security fixes (see
 - Kubernetes client libraries 0.37.3 (from 0.37.2) and the MCP Go SDK 1.9.0
   (from 1.8.0).
 - In the release workflow: cosign-installer 4.1.4 and the syft action 0.24.4.
+- `scripts/verify-release.sh` checks the signature, the checksum and the
+  build provenance of a release. SECURITY.md gives it, the release workflow
+  runs it on every file before it publishes, and CI runs it on the latest
+  release.
 
 ## [0.0.1] - 2026-11-26
 

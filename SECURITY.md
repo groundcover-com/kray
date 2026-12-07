@@ -57,32 +57,29 @@ advisory, and we credit the reporter unless they ask us not to.
 
 Every release has `SHA256SUMS` (the checksums of the binaries and their
 SBOMs), `SHA256SUMS.sigstore.json` (a cosign keyless signature of
-`SHA256SUMS`), and a build provenance attestation on GitHub. Before you run a
-binary, check all three. You need `gh` and `cosign` v3 or later.
+`SHA256SUMS`), and `provenance.sigstore.json` (a build provenance
+attestation). Before you run a binary, check all three. You need `gh` and
+`cosign` v3 or later.
+
+[`scripts/verify-release.sh`](scripts/verify-release.sh) downloads the
+binary for your machine and runs the three checks. The release workflow runs
+the same script on every file before it publishes a release.
 
 ```sh
-VERSION=$(gh release view --repo groundcover-com/kray --json tagName --jq '.tagName | ltrimstr("v")')  # the latest release
-FILE="kray_${VERSION}_linux_amd64"   # or darwin_arm64, and so on
-gh release download "v${VERSION}" --repo groundcover-com/kray \
-  --pattern "${FILE}" --pattern SHA256SUMS --pattern SHA256SUMS.sigstore.json
-
-# 1. SHA256SUMS was signed by the release workflow on main.
-cosign verify-blob \
-  --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity "https://github.com/groundcover-com/kray/.github/workflows/release.yml@refs/heads/main" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  SHA256SUMS
-
-# 2. The binary matches SHA256SUMS (on macOS: shasum -a 256 --check ...).
-sha256sum --check --ignore-missing SHA256SUMS
-
-# 3. The binary was built by the release workflow from this repository.
-gh attestation verify "${FILE}" --repo groundcover-com/kray \
-  --signer-workflow groundcover-com/kray/.github/workflows/release.yml \
-  --source-ref refs/heads/main
+curl -fsSLO https://raw.githubusercontent.com/groundcover-com/kray/main/scripts/verify-release.sh
+less verify-release.sh                      # read it before you run it
+bash verify-release.sh                      # the latest release, for this machine
+bash verify-release.sh 0.1.0 linux_arm64    # a given version and platform
 ```
 
-Steps 1 and 3 both use the public Sigstore instance, so their signing
+It checks that:
+
+1. The release workflow on main signed `SHA256SUMS`.
+2. The binary matches its line in `SHA256SUMS`.
+3. The release workflow built the binary from this repository.
+
+Each check is one command in the script, so you can also run them by hand.
+Checks 1 and 3 use the public Sigstore instance, so their signing
 certificates (the repository name, the workflow and the commit) are in the
 public Rekor transparency log.
 

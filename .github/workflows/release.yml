@@ -204,8 +204,14 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     permissions:
-      contents: write # create the tag and the release
+      contents: write # check out the script, create the tag and the release
     steps:
+      # Only for scripts/verify-release.sh, from the commit being released.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
@@ -213,17 +219,13 @@ jobs:
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
-      # The same checks a user runs (SECURITY.md), before anything is public.
-      - name: Verify checksums and signature
-        run: |
-          set -euo pipefail
-          cd dist
-          sha256sum --check --strict SHA256SUMS
-          cosign verify-blob \
-            --bundle SHA256SUMS.sigstore.json \
-            --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            SHA256SUMS
+      # The script a user runs (SECURITY.md), on every file, before anything
+      # is public: the signature of SHA256SUMS, the checksums, and the build
+      # provenance of each file.
+      - name: Verify signature, checksums and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/verify-release.sh --dir dist
 
       - name: Tag and publish
         env:
