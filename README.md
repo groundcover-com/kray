@@ -103,7 +103,7 @@ See [Benchmarks](docs/benchmarks.md) for the method, the other sets, and a size 
 
 - kray limits what your agent does through kray. An agent with its own shell and admin credentials can go around it, so give that agent credentials that can only read.
 - Redaction works by pattern. It misses a secret with a neutral name and a predictable value, such as `PIN=4711`.
-- A cause is a likely cause from fixed rules over one snapshot. kray has no history, no traces, and no request data. If you need those, [groundcover](https://www.groundcover.com/?utm_source=github&utm_medium=readme&utm_campaign=kray&utm_content=limits) records them with an eBPF sensor in the cluster. The same team makes kray.
+- A cause is a likely cause from fixed rules over one snapshot. kray has no history, no traces, and no request data. If you need those, [groundcover](https://www.groundcover.com/ebpf-sensor?utm_source=github&utm_medium=readme&utm_campaign=kray&utm_content=limits) records them with an eBPF sensor in the cluster. The same team makes kray.
 
 See [Known limits](docs/known-limits.md).
 
