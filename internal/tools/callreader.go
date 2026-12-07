@@ -346,19 +346,24 @@ func (c *callReader) Logs(ctx context.Context, ns, pod string, o kube.LogOptions
 var _ kube.Reader = (*callReader)(nil)
 
 // future is a read (or a chain of reads) that runs while the caller does
-// something else.
+// something else (start), or that runs only when the caller needs its value
+// (onDemand).
 type future[T any] struct {
 	done   chan struct{}
 	cancel context.CancelFunc
 	val    T
 	panic  any
+	run    func()    // the work: it sets val or panic, then closes done
+	lazy   bool      // made by onDemand: the work has not started
+	once   sync.Once // with lazy: the first of wait and drop decides whether the work runs
 }
 
-// start runs fn in its own goroutine, with a context that drop can cancel.
-func start[T any](ctx context.Context, fn func(ctx context.Context) T) *future[T] {
+// newFuture makes the future of fn, with a context that drop can cancel. It
+// does not start fn.
+func newFuture[T any](ctx context.Context, fn func(ctx context.Context) T) *future[T] {
 	cctx, cancel := context.WithCancel(ctx)
 	f := &future[T]{done: make(chan struct{}), cancel: cancel}
-	go func() {
+	f.run = func() {
 		defer close(f.done)
 		defer func() {
 			if p := recover(); p != nil {
@@ -366,13 +371,41 @@ func start[T any](ctx context.Context, fn func(ctx context.Context) T) *future[T
 			}
 		}()
 		f.val = fn(cctx)
-	}()
+	}
 	return f
+}
+
+// start runs fn in its own goroutine, with a context that drop can cancel.
+func start[T any](ctx context.Context, fn func(ctx context.Context) T) *future[T] {
+	f := newFuture(ctx, fn)
+	go f.run()
+	return f
+}
+
+// onDemand is the future of a read that may not be needed: fn runs only when
+// wait is called, in the goroutine of the caller. When drop comes first, fn
+// never runs, so the read is never made. A wait after that drop returns the
+// zero value.
+func onDemand[T any](ctx context.Context, fn func(ctx context.Context) T) *future[T] {
+	f := newFuture(ctx, fn)
+	f.lazy = true
+	return f
+}
+
+// startOrOnDemand is start when now is true, and onDemand when it is not.
+func startOrOnDemand[T any](ctx context.Context, now bool, fn func(ctx context.Context) T) *future[T] {
+	if now {
+		return start(ctx, fn)
+	}
+	return onDemand(ctx, fn)
 }
 
 // wait returns the value. A panic in fn is raised again here, in the goroutine
 // of the tool, where safeDispatch handles it.
 func (f *future[T]) wait() T {
+	if f.lazy {
+		f.once.Do(f.run)
+	}
 	<-f.done
 	f.cancel()
 	if f.panic != nil {
@@ -386,6 +419,9 @@ func (f *future[T]) wait() T {
 // after wait.
 func (f *future[T]) drop() {
 	f.cancel()
+	if f.lazy {
+		f.once.Do(func() { close(f.done) })
+	}
 	<-f.done
 }
 

@@ -2,8 +2,10 @@ package tools
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
@@ -136,31 +138,141 @@ func TestAmbiguousNameReadsAreBounded(t *testing.T) {
 	if n := f.counts()["logs"]; n != 1 {
 		t.Errorf("%d log reads, want 1: %v", n, f.calls)
 	}
-	// The events of the failing pod are read once. Each block also starts the
-	// read of the events of its own object, and cancels it when the block is
-	// done, as a short block shows no events. That read is made at most once,
-	// and it is not made when the cancel comes before the read starts: its
-	// count depends on timing, the output does not.
+	// The events of the failing pod are read once, for its cause. A short
+	// block shows no events, so it does not read the events of its own object
+	// (see TestShortBlockReadsOnlyWhatItUses).
 	if n := f.has("events b Pod/web-7f-abc"); n != 1 {
 		t.Errorf("%d reads of the events of the failing pod, want 1: %v", n, f.calls)
-	}
-	objectEvents := 0
-	for _, ns := range []string{"a", "b"} {
-		n := f.has("events " + ns + " Deployment/web")
-		if n > 1 {
-			t.Errorf("%d reads of the events of deployment/web in namespace %s, want at most 1: %v", n, ns, f.calls)
-		}
-		objectEvents += n
 	}
 	// The search reads the metadata of the six kinds (listmeta: 6) and the two
 	// matches with one get each (get: 2 + the 2 ConfigMaps of the blocks).
 	// The services of each namespace are one list each (list: 13 + 2): the
 	// metadata of all services cannot answer them, as the full list did. The
-	// events reads are the ones above and no others.
-	want := map[string]int{"events": 1 + objectEvents, "get": 4, "list": 15, "listmeta": 6, "logs": 1, "metrics": 1}
+	// only events read is the one above.
+	want := map[string]int{"events": 1, "get": 4, "list": 15, "listmeta": 6, "logs": 1, "metrics": 1}
 	if got := f.counts(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("reads %v, want %v: %v", got, want, f.calls)
 	}
+}
+
+// A short block makes only the reads whose result it uses. It shows no events
+// and no owner chain, so it does not read the events of a workload or of a
+// healthy pod, and it does not read the owners of a pod. It reads the events
+// of a pod that has a problem once, as they can give the cause. Each read
+// takes some time here, so that a read that a block starts reaches the reader
+// before the block ends: the test sees every read that is started.
+func TestShortBlockReadsOnlyWhatItUses(t *testing.T) {
+	labels := map[string]any{"app": "web"}
+	cases := []struct {
+		name  string
+		objs  []unstructured.Unstructured
+		args  map[string]any
+		shows []string
+		want  []string
+	}{{
+		// deployment/web in a is healthy; in b its pod crashes.
+		name: "deployment",
+		objs: []unstructured.Unstructured{
+			appDeployment("a", "web", 1, 1, labels),
+			brokenDeployment("b", "web", labels),
+			ownedRS("b", "web-7f", "web", 1, 1, labels, nil),
+			mkPod("b", "web-7f-abc", "ReplicaSet", "web-7f", labels, "Crash"),
+		},
+		args:  map[string]any{"name": "web"},
+		shows: []string{"== deployment/web in namespace b", "- pod/web-7f-abc: container app exits with code 1", "== deployment/web in namespace a"},
+		want: []string{
+			"events b Pod/web-7f-abc", // the cause of the crashing pod of b
+			"get configmaps a/web-config",
+			"get configmaps b/web-config",
+			"get deployments a/web",
+			"get deployments b/web",
+			"list horizontalpodautoscalers a ",
+			"list horizontalpodautoscalers b ",
+			"list networkpolicies a ",
+			"list networkpolicies b ",
+			"list persistentvolumeclaims a ",
+			"list persistentvolumeclaims b ",
+			"list poddisruptionbudgets a ",
+			"list poddisruptionbudgets b ",
+			"list pods a app=web",
+			"list pods b app=web",
+			"list replicasets a app=web",
+			"list replicasets b app=web",
+			"list resourcequotas b ",
+			"list services a ",
+			"list services b ",
+			"listmeta cronjobs ",
+			"listmeta daemonsets ",
+			"listmeta deployments ",
+			"listmeta jobs ",
+			"listmeta services ",
+			"listmeta statefulsets ",
+			"logs b/web-7f-abc app previous=true",
+			"metrics pods b app=web",
+		},
+	}, {
+		// pod/web-7f-abc (of replicaset/web-7f of deployment/web) is healthy
+		// in a and crashes in b.
+		name: "pod",
+		objs: []unstructured.Unstructured{
+			appDeployment("a", "web", 1, 1, labels),
+			ownedRS("a", "web-7f", "web", 1, 1, labels, nil),
+			mkPod("a", "web-7f-abc", "ReplicaSet", "web-7f", labels, "Running"),
+			brokenDeployment("b", "web", labels),
+			ownedRS("b", "web-7f", "web", 1, 1, labels, nil),
+			mkPod("b", "web-7f-abc", "ReplicaSet", "web-7f", labels, "Crash"),
+		},
+		args:  map[string]any{"kind": "pods", "name": "web-7f-abc"},
+		shows: []string{"== pod/web-7f-abc in namespace b", "- container app exits with code 1", "== pod/web-7f-abc in namespace a"},
+		want: []string{
+			"events b Pod/web-7f-abc", // the cause of the crashing pod of b
+			"get pods a/web-7f-abc",
+			"get pods b/web-7f-abc",
+			"get pods shop/web-7f-abc",
+			"list networkpolicies a ",
+			"list networkpolicies b ",
+			"listmeta pods ",
+			"logs b/web-7f-abc app previous=true",
+			"metrics pods a app=web",
+			"metrics pods b app=web",
+		},
+	}}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeReader{logs: map[string]string{"b/web-7f-abc/app#previous": "connection refused\n"}, latency: 2 * time.Millisecond}
+			f.objs = append(append(f.objs, quietObjects("a", "b")...), tc.objs...)
+			r, _ := newRunner(t, f)
+			out := describeText(t, r, tc.args)
+			mustContain(t, out, tc.shows...)
+			if extra, missing := readsDiff(f, tc.want); len(extra)+len(missing) > 0 {
+				t.Errorf("reads not wanted: %q\nreads missing: %q\nall reads: %q", extra, missing, f.calls)
+			}
+		})
+	}
+}
+
+// readsDiff compares the reads that f recorded with want, as two multisets.
+func readsDiff(f *fakeReader, want []string) (extra, missing []string) {
+	f.mu.Lock()
+	n := map[string]int{}
+	for _, c := range f.calls {
+		n[c]++
+	}
+	f.mu.Unlock()
+	for _, w := range want {
+		n[w]--
+	}
+	for c, k := range n {
+		for ; k > 0; k-- {
+			extra = append(extra, c)
+		}
+		for ; k < 0; k++ {
+			missing = append(missing, c)
+		}
+	}
+	sort.Strings(extra)
+	sort.Strings(missing)
+	return extra, missing
 }
 
 // The addresses in a command are what an init container waits for.

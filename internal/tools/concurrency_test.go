@@ -455,6 +455,12 @@ func TestFutureAndParallelRaiseAPanicInTheCaller(t *testing.T) {
 	}); p != "bang" {
 		t.Errorf("future: %v", p)
 	}
+	if p := recovered(func() {
+		f := onDemand(context.Background(), func(context.Context) int { panic("bang") })
+		f.wait()
+	}); p != "bang" {
+		t.Errorf("future on demand: %v", p)
+	}
 	// A panic in a read that runs in the background is an internal error of the call, not a crash.
 	f := scenarioFixture(t)
 	f.eventsHook = func(context.Context) error { panic("secret value in a panic") }
@@ -463,4 +469,43 @@ func TestFutureAndParallelRaiseAPanicInTheCaller(t *testing.T) {
 	if !res.IsError || strings.Contains(res.Text, "secret value") {
 		t.Errorf("got %q", res.Text)
 	}
+}
+
+// A future on demand runs its work only when wait is called, in the caller,
+// and once. When drop comes first, the work never runs: the read is not made.
+func TestOnDemandRunsOnlyWhenWaitedOn(t *testing.T) {
+	runs := 0
+	f := onDemand(context.Background(), func(ctx context.Context) int {
+		runs++
+		if ctx.Err() != nil {
+			t.Error("the work got a context that was cancelled already")
+		}
+		return 7
+	})
+	if runs != 0 {
+		t.Fatalf("the work ran %d times before wait", runs)
+	}
+	if v := f.wait(); v != 7 || runs != 1 {
+		t.Fatalf("wait = %d after %d runs, want 7 after 1", v, runs)
+	}
+	if v := f.wait(); v != 7 || runs != 1 {
+		t.Fatalf("second wait = %d after %d runs, want 7 after 1", v, runs)
+	}
+	f.drop()
+
+	dropped := 0
+	g := onDemand(context.Background(), func(context.Context) int { dropped++; return 7 })
+	g.drop()
+	g.drop()
+	if v := g.wait(); v != 0 || dropped != 0 {
+		t.Fatalf("wait after drop = %d after %d runs, want 0 after 0", v, dropped)
+	}
+
+	// startOrOnDemand starts the work at once only when asked to.
+	started := make(chan struct{})
+	now := startOrOnDemand(context.Background(), true, func(context.Context) int { close(started); return 1 })
+	<-started // the work runs with no wait
+	now.drop()
+	later := startOrOnDemand(context.Background(), false, func(context.Context) int { t.Error("the work ran"); return 1 })
+	later.drop()
 }

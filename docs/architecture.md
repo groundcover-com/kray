@@ -231,7 +231,11 @@ each request. Within a call the same read is made once: a repeat
 gets the first answer, and a list that returned every object answers the
 narrower lists of that call. The reads that look at the objects around the described object (§7.7) have a lower priority: they use at most 3 of the 6 slots, so the diagnosis of the object itself never waits behind them. This memo lives in the call and is dropped with
 it: nothing is kept between calls and nothing is written to disk. A read that
-is started early and turns out not to be needed is cancelled.
+is started early and turns out not to be needed is cancelled. A short block of
+an ambiguous name (§7.6) does not start the reads that it may not use: the
+events of a workload or of a healthy pod, and the owner chain. Such a read is
+made only if the block needs it, so the reads of a block do not depend on
+timing.
 
 A search by name (§7.6) reads the metadata of a kind only, not the objects. It
 is a GET with the Accept header

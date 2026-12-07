@@ -71,7 +71,8 @@ type describeEvents struct {
 // describeReads are the reads that do not depend on the kind-specific reads:
 // the events about the object, its owner chain (a chain of reads, each of
 // which needs the one before) and the objects around it. They run while the
-// kind-specific reads run.
+// kind-specific reads run. In a short block, the reads that the block may not
+// use run only when they are needed (see describeStartReads).
 type describeReads struct {
 	events *future[describeEvents]
 	owners *future[[]string]
@@ -104,17 +105,30 @@ func (r *Runner) describeNewParts(ctx context.Context, k kinds.Kind, ns, name st
 }
 
 // describeStartReads starts the reads that do not depend on each other. The
-// goroutines get copies of the fields, as the caller changes d meanwhile.
+// goroutines get copies of the fields, as the caller changes d meanwhile. A
+// short block shows no events and no owner chain, so it does not start those
+// reads: they run only if the block waits for them. A read that a block
+// starts and does not use is cancelled when the block ends, and whether it
+// reaches the API server then depends on timing.
 func (r *Runner) describeStartReads(ctx context.Context, d *describeParts) describeReads {
 	k, u, ns, now, red, brief := d.k, d.u, d.ns, d.now, d.red, d.brief
 	return describeReads{
-		events: start(ctx, func(c context.Context) describeEvents {
+		events: startOrOnDemand(ctx, !brief || describeBriefUsesEvents(d), func(c context.Context) describeEvents {
 			g, n, err := r.objectEvents(c, u, ns)
 			return describeEvents{g, n, err}
 		}),
-		owners: start(ctx, func(c context.Context) []string { return r.ownerChain(c, u, now) }),
+		owners: startOrOnDemand(ctx, !brief, func(c context.Context) []string { return r.ownerChain(c, u, now) }),
 		rel:    start(ctx, func(c context.Context) related { return r.related(c, k, u, ns, red, brief) }),
 	}
+}
+
+// describeBriefUsesEvents reports whether a short block uses the events of its
+// object: only a pod that is not healthy does, for its cause (see
+// describePodParts). Then the read starts with the others, so that it runs
+// while the usage is read. When this is wrong for some block, the output stays
+// right: the read is made when the block waits for it, one step later.
+func describeBriefUsesEvents(d *describeParts) bool {
+	return d.k.Kind() == "Pod" && d.row.State != shape.Healthy
 }
 
 // drop stops the reads that are not needed, last started first.

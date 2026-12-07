@@ -8,6 +8,13 @@ only the latest release gets security fixes (see
 
 ## [Unreleased]
 
+### Requests to the cluster
+
+- `describe` with a name that matches objects in several namespaces makes
+  fewer requests: each short block no longer reads the events of a workload
+  or of a healthy pod, or the owner chain. That is up to 3 requests for each
+  block. The output does not change.
+
 ### Project
 
 - The release notes are the CHANGELOG section of the version, with a short
