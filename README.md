@@ -56,7 +56,7 @@ pay        img-1          0/1    ImagePullBackOff  0         20m  container pay 
 
 Problems come first, healthy objects are counted, and repeated log lines collapse into one group. Each result fits 16 KiB, and a note says what was cut and how to see more. See [How kray diagnoses](docs/diagnosis.md).
 
-### No secret values reach the model
+### Secret values are redacted
 
 - kray never reads Secret objects, not even their names.
 - It redacts secret values in environment variables, arguments, logs, events, and annotations. Each one shows as `[REDACTED:<rule>]`, and the result header counts them.
