@@ -79,7 +79,7 @@ test/fixture/              the canary fixture, shared by e2e and integration
 test/e2e/                  the real binary through the harness against a fake API server (no Docker)
 test/integration/          kind-based integration tests (build tag: integration)
 bench/                     output-size benchmark against kubectl
-docs/                      architecture, usage, security model, benchmarks, open questions
+docs/                      install, usage, security model, known limits, architecture, benchmarks
 ```
 
 ## Building and testing
