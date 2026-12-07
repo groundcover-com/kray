@@ -43,10 +43,10 @@ jobs:
         run: |
           echo "GC_ENDPOINT / GC_INGESTION_KEY are not configured on this repository."
           echo "Add an OTLP endpoint and ingestion key (Data Sources -> GitHub CI) to enable export."
-      - uses: groundcover-com/groundcover-github-action@2db9d42b776cc832cc00d48c176c75c6d56b8403 # v4.2.0
+      - uses: groundcover-com/groundcover-github-action@1a68cbb82ad0500dcb00c0dd4d58fc8f27f7ce60 # v5.0.0
         if: ${{ env.GC_ENDPOINT != '' && env.GC_INGESTION_KEY != '' }}
         with:
-          # v4 action.yml has no default for githubToken.
+          # action.yml has no default for githubToken.
           githubToken: ${{ github.token }}
           groundcoverEndpoint: ${{ env.GC_ENDPOINT }}
           apiKey: ${{ env.GC_INGESTION_KEY }}
