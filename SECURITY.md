@@ -61,7 +61,7 @@ SBOMs), `SHA256SUMS.sigstore.json` (a cosign keyless signature of
 binary, check all three. You need `gh` and `cosign` v3 or later.
 
 ```sh
-VERSION=0.0.1
+VERSION=$(gh release view --repo groundcover-com/kray --json tagName --jq '.tagName | ltrimstr("v")')  # the latest release
 FILE="kray_${VERSION}_linux_amd64"   # or darwin_arm64, and so on
 gh release download "v${VERSION}" --repo groundcover-com/kray \
   --pattern "${FILE}" --pattern SHA256SUMS --pattern SHA256SUMS.sigstore.json
