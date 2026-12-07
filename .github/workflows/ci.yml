@@ -195,6 +195,23 @@ jobs:
           name: integration-artifacts-${{ matrix.k8s }}
           path: artifacts/
 
+  # The script that SECURITY.md gives, against the latest published release,
+  # so a change to the script is tested before a release depends on it.
+  verify-release:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/scripts/verify-release.sh" latest linux_amd64
+
   # The required check. The ruleset (.github/rulesets/main.json) requires a
   # check named exactly "integration", and a matrix names its checks
   # "integration 1.37" and so on. This job passes only when every leg passed:

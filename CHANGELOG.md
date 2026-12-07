@@ -6,6 +6,43 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0,
 only the latest release gets security fixes (see
 [SECURITY.md](SECURITY.md#supported-versions)).
 
+## [Unreleased]
+
+## [0.1.0] - 2026-12-07
+
+### Diagnosis
+
+- A Deployment, StatefulSet, DaemonSet or ReplicaSet whose status looks
+  healthy while every pod has a problem, for example every pod in a restart
+  loop, is now a warning in `describe` and `list`. `describe` gives the cause
+  of the worst pod. One healthy pod keeps the workload healthy.
+
+### CLI
+
+- After `go install`, `kray version` prints the module version, for example
+  `v0.1.0`. It printed `dev` before. The User-Agent, the MCP server version
+  and the audit log use the same value.
+
+### Install and docs
+
+- The install guide uses your own kubeconfig credentials and creates
+  nothing in the cluster. It ends with a first look at the cluster: what is
+  broken, and the likely cause of each problem.
+- The user docs no longer use `kray init`. The security model keeps a
+  ClusterRole for an identity that can only read.
+
+### Project
+
+- A contributing guide, issue templates, and a PR template with the safety
+  checklist.
+- Kubernetes client libraries 0.37.3 (from 0.37.2) and the MCP Go SDK 1.9.0
+  (from 1.8.0).
+- In the release workflow: cosign-installer 4.1.4 and the syft action 0.24.4.
+- `scripts/verify-release.sh` checks the signature, the checksum and the
+  build provenance of a release. SECURITY.md gives it, the release workflow
+  runs it on every file before it publishes, and CI runs it on the latest
+  release.
+
 ## [0.0.1] - 2026-11-26
 
 The first public release.
@@ -127,5 +164,6 @@ The first public release.
   SPDX SBOM for each binary, SHA256SUMS with a cosign keyless signature, and
   a build provenance attestation. SECURITY.md says how to verify them.
 
-[Unreleased]: https://github.com/groundcover-com/kray/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/groundcover-com/kray/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/groundcover-com/kray/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/groundcover-com/kray/releases/tag/v0.0.1
